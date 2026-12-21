@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<title>MyTube</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#1b2130;--muted:#9aa5b8;--accent:#78a9ff;--line:#30394b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f7fb;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{position:sticky;top:0;background:#10131bf2;backdrop-filter:blur(12px);padding:16px 18px;border-bottom:1px solid var(--line);z-index:2}
+h1{margin:0;font-size:23px}header small{color:var(--muted)}
+main{max-width:760px;margin:auto;padding:16px 14px 100px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#171d29f5;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:3}
+nav button{background:none;border:0;color:var(--muted);font-size:12px;padding:6px;min-width:65px}nav button.active{color:var(--accent)}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;background:var(--accent);color:#0d1421;padding:11px 14px;font-weight:650}
+button.secondary{background:#2b3446;color:#f5f7fb}button.danger{background:#4b2830;color:#ffb8c1}button.small{padding:7px 10px;font-size:13px}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#0d1119;color:white;margin:8px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}
+.muted{color:var(--muted);font-size:13px}.title{font-weight:700;margin:0 0 5px}
+#player{width:100%;aspect-ratio:16/9;background:#05070b;border-radius:14px;overflow:hidden}
+#player iframe{width:100%;height:100%;border:0}
+.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1}
+.item{display:flex;gap:11px;align-items:center}.thumb{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#0b0e14}
+.itemmain{flex:1;min-width:0}.itemmain strong{display:block;overflow-wrap:anywhere;font-size:14px}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.empty{text-align:center;padding:35px 15px;color:var(--muted)}
+.hidden{display:none!important}.pill{font-size:11px;color:#c7d8ff;background:#263653;padding:4px 8px;border-radius:99px}
+h2{font-size:18px;margin:20px 0 8px}.notice{background:#282b20;border:1px solid #625b36;color:#f4e7ac;border-radius:12px;padding:12px;font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<header><div class="row between"><div><h1>MyTube</h1><small>自分だけの動画ライブラリ</small></div><span class="pill">BETA</span></div></header>
+<main>
+<section id="home">
+  <h2>再生中</h2>
+  <div id="player"><div class="empty">動画を選ぶとここで再生できます</div></div>
+  <div class="card">
+    <div class="row between"><div><div class="title" id="nowTitle">動画が選択されていません</div><div class="muted" id="nowSub">ライブラリから動画を選択</div></div><span class="pill" id="positionPill">—</span></div>
+    <div class="actions"><button class="secondary" id="prevBtn">前へ</button><button id="nextBtn">次へ</button></div>
+    <p class="muted">次の動画への移動は、YouTubeプレイヤーの再生終了イベントを利用します。ブラウザやiPhoneの制限により、次の動画の自動再生が止められる場合があります。</p>
+  </div>
+  <div class="notice">YouTube動画は公式プレイヤーで再生します。バックグラウンド再生や画面ロック中の再生は保証されません。</div>
+  <h2>最近追加した動画</h2><div id="homeList"></div>
+</section>
+<section id="library" class="hidden">
+  <h2>ライブラリ</h2>
+  <div class="card"><div class="title">YouTube動画を追加</div><input id="urlInput" placeholder="YouTubeのURLを貼り付け"><input id="nameInput" placeholder="動画名（任意）"><button id="addBtn">＋ 動画を登録</button><div class="muted" id="addMsg"></div></div>
+  <div class="row between"><h2>プレイリスト順</h2><span class="muted" id="count"></span></div><div id="libraryList"></div>
+</section>
+<section id="history" class="hidden">
+  <div class="row between"><h2>再生履歴</h2><button class="danger small" id="clearHistory">履歴を全削除</button></div><div id="historyList"></div>
+</section>
+<section id="settings" class="hidden">
+  <h2>設定</h2>
+  <div class="card"><div class="row between"><div><strong>プレイリスト順に次へ移動</strong><div class="muted">動画終了時に次の動画を読み込みます</div></div><input type="checkbox" id="autoNext" checked style="width:24px;height:24px"></div></div>
+  <div class="card"><strong>データについて</strong><p class="muted">登録動画・プレイリスト・履歴は、この端末のブラウザ内に保存されます。Safariの履歴やWebサイトデータを消去すると、アプリのデータも消える場合があります。</p><button class="danger small" id="clearAll">すべてのデータを削除</button></div>
+  <div class="notice">この試作品はYouTubeの公式埋め込みプレイヤーを使用します。動画の取得・ダウンロード・音声抽出は行いません。</div>
+</section>
+</main>
+<nav>
+<button data-tab="home" class="active">⌂<br>ホーム</button><button data-tab="library">▤<br>ライブラリ</button><button data-tab="history">◷<br>履歴</button><button data-tab="settings">⚙<br>設定</button>
+</nav>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const KEY='mytube-v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'{"videos":[],"history":[],"autoNext":true}');
+let player=null, currentId=null, currentIndex=-1, pendingVideo=null, lastHistoryAt=0;
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(data));}
+function idFromUrl(raw){
+ try{let u=new URL(raw);let id=u.hostname.includes('youtu.be')?u.pathname.slice(1):u.searchParams.get('v');
+ if(!id && u.pathname.includes('/shorts/')) id=u.pathname.split('/shorts/')[1].split('/')[0];
+ if(!id && u.pathname.includes('/embed/')) id=u.pathname.split('/embed/')[1].split('/')[0];
+ return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?id:null;}catch{return null}
+}
+function videoById(id){return data.videos.find(v=>v.id===id)}
+function thumb(id){return `https://i.ytimg.com/vi/${id}/mqdefault.jpg`}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderItem(v,i,history=false){
+ return `<div class="card"><div class="item"><img class="thumb" src="${thumb(v.id)}" alt=""><div class="itemmain"><strong>${esc(v.title||'YouTube動画')}</strong><div class="muted">${history?new Date(v.playedAt).toLocaleString('ja-JP'):`${i+1}番目`}</div></div></div><div class="actions"><button class="small" onclick="playVideo('${v.id}')">▶ 再生</button>${!history?`<button class="secondary small" onclick="moveVideo('${v.id}',-1)">↑</button><button class="secondary small" onclick="moveVideo('${v.id}',1)">↓</button><button class="danger small" onclick="removeVideo('${v.id}')">削除</button>`:''}</div></div>`;
+}
+function render(){
+ $('libraryList').innerHTML=data.videos.length?data.videos.map(renderItem).join():'<div class="empty">まだ動画がありません</div>';
+ $('homeList').innerHTML=data.videos.slice(0,4).map(renderItem).join()||'<div class="empty">動画を追加してね</div>';
+ $('historyList').innerHTML=data.history.length?data.history.map(v=>renderItem(v,0,true)).join():'<div class="empty">再生履歴はまだありません</div>';
+ $('count').textContent=data.videos.length+'本';$('autoNext').checked=data.autoNext!==false;
+}
+function switchTab(tab){
+ document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));
+ $(tab).classList.remove('hidden');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ render();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+function addVideo(){
+ let raw=$('urlInput').value.trim(),id=idFromUrl(raw);
+ if(!id){$('addMsg').textContent='YouTubeの動画URLを確認してね。';return}
+ if(videoById(id)){$('addMsg').textContent='この動画は登録済みです。';return}
+ data.videos.push({id,url:raw,title:$('nameInput').value.trim()||'YouTube動画'});
+ save();$('urlInput').value='';$('nameInput').value='';$('addMsg').textContent='登録しました！';render();
+}
+$('addBtn').onclick=addVideo;
+function moveVideo(id,delta){let i=data.videos.findIndex(v=>v.id===id),j=i+delta;if(i<0||j<0||j>=data.videos.length)return;[data.videos[i],data.videos[j]]=[data.videos[j],data.videos[i]];save();render()}
+function removeVideo(id){data.videos=data.videos.filter(v=>v.id!==id);save();render()}
+function recordHistory(v){
+ let now=Date.now();if(currentId===v.id&&now-lastHistoryAt<30000)return;lastHistoryAt=now;
+ data.history.unshift({id:v.id,title:v.title,url:v.url,playedAt:now});
+ data.history=data.history.slice(0,100);save();render();
+}
+window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('player',{width:'100%',height:'100%',videoId:'',playerVars:{playsinline:1,rel:0},events:{onStateChange:onPlayerState}});if(pendingVideo)startVideo(pendingVideo)};
+function playVideo(id){
+ let v=videoById(id)||data.history.find(x=>x.id===id);if(!v)return;
+ currentIndex=data.videos.findIndex(x=>x.id===id);pendingVideo=id;currentId=id;
+ if(player&&player.loadVideoById)startVideo(id);
+ switchTab('home');
+}
+function startVideo(id){
+ let v=videoById(id)||data.history.find(x=>x.id===id);if(!v)return;
+ currentId=id;currentIndex=data.videos.findIndex(x=>x.id===id);
+ $('nowTitle').textContent=v.title||'YouTube動画';$('nowSub').textContent='YouTube公式プレイヤー';
+ $('positionPill').textContent=currentIndex>=0?`${currentIndex+1} / ${data.videos.length}`:'履歴から再生';
+ if(player&&player.loadVideoById)player.loadVideoById(id);
+ recordHistory(v);pendingVideo=null;
+}
+function nextVideo(){
+ if(!data.videos.length)return;
+ let next=currentIndex<0?0:currentIndex+1;
+ if(next>=data.videos.length)return;
+ playVideo(data.videos[next].id);
+}
+function prevVideo(){if(currentIndex>0)playVideo(data.videos[currentIndex-1].id)}
+function onPlayerState(e){
+ if(e.data===YT.PlayerState.ENDED&&data.autoNext!==false)nextVideo();
+}
+$('nextBtn').onclick=nextVideo;$('prevBtn').onclick=prevVideo;
+$('autoNext').onchange=e=>{data.autoNext=e.target.checked;save()};
+$('clearHistory').onclick=()=>{if(confirm('再生履歴をすべて削除しますか？')){data.history=[];save();render()}};
+$('clearAll').onclick=()=>{if(confirm('登録動画と履歴をすべて削除しますか？')){data={videos:[],history:[],autoNext:true};save();currentId=null;render();switchTab('home')}};
+render();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
